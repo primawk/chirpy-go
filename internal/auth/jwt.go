@@ -27,7 +27,7 @@ func ValidateJWT(tokenString, tokenSecret string) (uuid.UUID, error) {
 	})
 
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("error parsing token: %s", err)
+		return uuid.Nil, fmt.Errorf("invalid token: %s", err)
 	}
 	if !token.Valid {
 		return uuid.Nil, fmt.Errorf("token is not valid")
@@ -35,12 +35,12 @@ func ValidateJWT(tokenString, tokenSecret string) (uuid.UUID, error) {
 
 	subject, err := token.Claims.GetSubject()
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("failed to get subject claim: %w", err)
+		return uuid.Nil, fmt.Errorf("failed to get subject claim: %s", err)
 	}
 
 	userID, err := uuid.Parse(subject)
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("invalid user ID in subject: %w", err)
+		return uuid.Nil, fmt.Errorf("invalid user ID in subject: %s", err)
 	}
 
 	return userID, nil

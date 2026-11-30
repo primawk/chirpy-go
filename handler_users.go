@@ -72,7 +72,7 @@ func (cfg *apiConfig) handlerResetUsers(w http.ResponseWriter, req *http.Request
 
 func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
 	decoder := json.NewDecoder(req.Body)
-	params := reqEmailPass{}
+	params := reqBodyLogin{}
 	err := decoder.Decode(&params)
 
 	if err != nil {
@@ -101,11 +101,31 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	ttlSeconds := 3600
+	if params.ExpiresIn != nil {
+		if *params.ExpiresIn <= 0 {
+			respondWithError(w, http.StatusBadRequest, "expires_in_seconds must be positive")
+			return
+		}
+		if *params.ExpiresIn < 3600 {
+			ttlSeconds = *params.ExpiresIn
+		}
+	}
+
+	tokenJWT, err := auth.MakeJWT(user.ID, cfg.secret, time.Duration(ttlSeconds)*time.Second)
+
+	if err != nil {
+		content := fmt.Sprintf("Error making the jwt token : %s", err)
+		respondWithError(w, http.StatusInternalServerError, content)
+		return
+	}
+
 	respBody := User{
 		ID:        user.ID,
 		CreatedAt: user.CreatedAt,
 		UpdatedAt: user.UpdatedAt,
 		Email:     user.Email,
+		Token:     tokenJWT,
 	}
 
 	respondWithJSON(w, http.StatusOK, respBody)

@@ -19,11 +19,18 @@ type reqEmailPass struct {
 	Email    string `json:"email"`
 }
 
+type reqBodyLogin struct {
+	Password  string `json:"password"`
+	Email     string `json:"email"`
+	ExpiresIn *int   `json:"expires_in_seconds,omitempty"`
+}
+
 type User struct {
 	ID        uuid.UUID `json:"id"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	Email     string    `json:"email"`
+	Token     string    `json:"token"`
 }
 
 type Chirp struct {
@@ -35,6 +42,5 @@ type Chirp struct {
 }
 
 type reqCreateChirp struct {
-	Body   string    `json:"body"`
-	UserId uuid.UUID `json:"user_id"`
+	Body string `json:"body"`
 }

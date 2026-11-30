@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/primawk/chirpy-go/internal/auth"
 	"github.com/primawk/chirpy-go/internal/database"
 )
 
@@ -20,6 +21,23 @@ func (cfg *apiConfig) handlerCreateChirp(w http.ResponseWriter, req *http.Reques
 		respondWithError(w, http.StatusInternalServerError, content)
 		return
 	}
+
+	bearerToken, err := auth.GetBearerToken((req.Header))
+
+	if err != nil {
+		content := fmt.Sprintf("Error getting the bearer token: %s", err)
+		respondWithError(w, http.StatusUnauthorized, content)
+		return
+	}
+
+	userId, err := auth.ValidateJWT(bearerToken, cfg.secret)
+
+	if err != nil {
+		content := fmt.Sprintf("Error validating the jwt token: %s", err)
+		respondWithError(w, http.StatusUnauthorized, content)
+		return
+	}
+
 	if len(params.Body) > 140 {
 		respondWithError(w, http.StatusBadRequest, "Chirp is too long")
 		return
@@ -30,7 +48,7 @@ func (cfg *apiConfig) handlerCreateChirp(w http.ResponseWriter, req *http.Reques
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 		Body:      cleanChirpBody(params.Body),
-		UserID:    params.UserId,
+		UserID:    userId,
 	}
 
 	chirp, err := cfg.db.CreateChirp(req.Context(), payload)
