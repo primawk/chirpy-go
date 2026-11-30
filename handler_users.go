@@ -101,18 +101,7 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	ttlSeconds := 3600
-	if params.ExpiresIn != nil {
-		if *params.ExpiresIn <= 0 {
-			respondWithError(w, http.StatusBadRequest, "expires_in_seconds must be positive")
-			return
-		}
-		if *params.ExpiresIn < 3600 {
-			ttlSeconds = *params.ExpiresIn
-		}
-	}
-
-	tokenJWT, err := auth.MakeJWT(user.ID, cfg.secret, time.Duration(ttlSeconds)*time.Second)
+	tokenJWT, err := auth.MakeJWT(user.ID, cfg.secret, time.Duration(3600)*time.Second)
 
 	if err != nil {
 		content := fmt.Sprintf("Error making the jwt token : %s", err)
@@ -121,11 +110,12 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
 	}
 
 	respBody := User{
-		ID:        user.ID,
-		CreatedAt: user.CreatedAt,
-		UpdatedAt: user.UpdatedAt,
-		Email:     user.Email,
-		Token:     tokenJWT,
+		ID:           user.ID,
+		CreatedAt:    user.CreatedAt,
+		UpdatedAt:    user.UpdatedAt,
+		Email:        user.Email,
+		Token:        tokenJWT,
+		RefreshToken: auth.MakeRefreshToken(),
 	}
 
 	respondWithJSON(w, http.StatusOK, respBody)
