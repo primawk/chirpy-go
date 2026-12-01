@@ -10,10 +10,6 @@ type returnErr struct {
 	Error string `json:"error"`
 }
 
-type returnCleaned struct {
-	Cleaned_body string `json:"cleaned_body"`
-}
-
 type reqEmailPass struct {
 	Password string `json:"password"`
 	Email    string `json:"email"`
@@ -25,6 +21,13 @@ type reqBodyLogin struct {
 }
 
 type User struct {
+	ID        uuid.UUID `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Email     string    `json:"email"`
+}
+
+type UserWithTokens struct {
 	ID           uuid.UUID `json:"id"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`

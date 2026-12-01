@@ -127,13 +127,71 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	respBody := User{
+	respBody := UserWithTokens{
 		ID:           user.ID,
 		CreatedAt:    user.CreatedAt,
 		UpdatedAt:    user.UpdatedAt,
 		Email:        user.Email,
 		Token:        tokenJWT,
 		RefreshToken: refreshToken.Token,
+	}
+
+	respondWithJSON(w, http.StatusOK, respBody)
+}
+
+func (cfg *apiConfig) handlerPutUser(w http.ResponseWriter, req *http.Request) {
+	decoder := json.NewDecoder(req.Body)
+	params := reqBodyLogin{}
+	err := decoder.Decode(&params)
+
+	if err != nil {
+		content := fmt.Sprintf("Error decoding parameters: %s", err)
+		respondWithError(w, http.StatusInternalServerError, content)
+		return
+	}
+
+	accessToken, err := auth.GetBearerToken((req.Header))
+
+	if err != nil {
+		content := fmt.Sprintf("Error getting the bearer token: %s", err)
+		respondWithError(w, http.StatusUnauthorized, content)
+		return
+	}
+
+	userId, err := auth.ValidateJWT(accessToken, cfg.secret)
+
+	if err != nil {
+		content := fmt.Sprintf("Error validating the jwt token: %s", err)
+		respondWithError(w, http.StatusUnauthorized, content)
+		return
+	}
+
+	hashedPass, err := auth.HashPassword(params.Password)
+
+	if err != nil {
+		content := fmt.Sprintf("Error hashing the password: %s", err)
+		respondWithError(w, http.StatusInternalServerError, content)
+	}
+
+	payload := database.PutUserDetailParams{
+		ID:             userId,
+		Email:          params.Email,
+		HashedPassword: hashedPass,
+	}
+
+	user, err := cfg.db.PutUserDetail(req.Context(), payload)
+
+	if err != nil {
+		content := fmt.Sprintf("error put user's detail: %s", err)
+		respondWithError(w, http.StatusBadRequest, content)
+		return
+	}
+
+	respBody := User{
+		ID:        user.ID,
+		CreatedAt: user.CreatedAt,
+		UpdatedAt: user.UpdatedAt,
+		Email:     user.Email,
 	}
 
 	respondWithJSON(w, http.StatusOK, respBody)
