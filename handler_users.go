@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -105,7 +106,24 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
 
 	if err != nil {
 		content := fmt.Sprintf("Error making the jwt token : %s", err)
-		respondWithError(w, http.StatusInternalServerError, content)
+		respondWithError(w, http.StatusBadRequest, content)
+		return
+	}
+
+	payload := database.CreateRefreshTokenParams{
+		Token:     auth.MakeRefreshToken(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		UserID:    user.ID,
+		ExpiresAt: time.Now().UTC().Add(60 * 24 * time.Hour),
+		RevokedAt: sql.NullTime{},
+	}
+
+	refreshToken, err := cfg.db.CreateRefreshToken(req.Context(), payload)
+
+	if err != nil {
+		content := fmt.Sprintf("Error adding refresh token to db: %s", err)
+		respondWithError(w, http.StatusBadRequest, content)
 		return
 	}
 
@@ -115,7 +133,7 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
 		UpdatedAt:    user.UpdatedAt,
 		Email:        user.Email,
 		Token:        tokenJWT,
-		RefreshToken: auth.MakeRefreshToken(),
+		RefreshToken: refreshToken.Token,
 	}
 
 	respondWithJSON(w, http.StatusOK, respBody)

@@ -35,8 +35,16 @@ func (cfg *apiConfig) handlerRefreshToken(w http.ResponseWriter, req *http.Reque
 		return
 	}
 
+	tokenJWT, err := auth.MakeJWT(dbToken.UserID, cfg.secret, time.Duration(3600)*time.Second)
+
+	if err != nil {
+		content := fmt.Sprintf("Error making the jwt token : %s", err)
+		respondWithError(w, http.StatusBadRequest, content)
+		return
+	}
+
 	respBody := refreshTokenResp{
-		Token: dbToken.Token,
+		Token: tokenJWT,
 	}
 
 	respondWithJSON(w, http.StatusOK, respBody)
