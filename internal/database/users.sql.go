@@ -17,7 +17,7 @@ INSERT INTO users (id, created_at, updated_at, email, hashed_password)
 VALUES (
     $1, $2, $3, $4, $5
 )
-RETURNING id, created_at, updated_at, email, hashed_password
+RETURNING id, created_at, updated_at, email, hashed_password, is_chirpy_red
 `
 
 type CreateUserParams struct {
@@ -43,6 +43,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.UpdatedAt,
 		&i.Email,
 		&i.HashedPassword,
+		&i.IsChirpyRed,
 	)
 	return i, err
 }
@@ -60,7 +61,7 @@ func (q *Queries) DeleteUsers(ctx context.Context) error {
 
 const getUser = `-- name: GetUser :one
 SELECT
-    id, created_at, updated_at, email, hashed_password
+    id, created_at, updated_at, email, hashed_password, is_chirpy_red
 FROM
     users
 WHERE
@@ -76,6 +77,7 @@ func (q *Queries) GetUser(ctx context.Context, email string) (User, error) {
 		&i.UpdatedAt,
 		&i.Email,
 		&i.HashedPassword,
+		&i.IsChirpyRed,
 	)
 	return i, err
 }
@@ -87,7 +89,7 @@ SET
     email = $2, hashed_password = $3, updated_at = NOW()
 WHERE
     id = $1
-RETURNING id, created_at, updated_at, email, hashed_password
+RETURNING id, created_at, updated_at, email, hashed_password, is_chirpy_red
 `
 
 type PutUserDetailParams struct {
@@ -105,6 +107,26 @@ func (q *Queries) PutUserDetail(ctx context.Context, arg PutUserDetailParams) (U
 		&i.UpdatedAt,
 		&i.Email,
 		&i.HashedPassword,
+		&i.IsChirpyRed,
 	)
 	return i, err
+}
+
+const putUserMembership = `-- name: PutUserMembership :exec
+UPDATE
+    users
+SET
+    is_chirpy_red = $2, updated_at = NOW()
+WHERE
+    id = $1
+`
+
+type PutUserMembershipParams struct {
+	ID          uuid.UUID
+	IsChirpyRed bool
+}
+
+func (q *Queries) PutUserMembership(ctx context.Context, arg PutUserMembershipParams) error {
+	_, err := q.db.ExecContext(ctx, putUserMembership, arg.ID, arg.IsChirpyRed)
+	return err
 }
