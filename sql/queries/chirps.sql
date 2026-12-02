@@ -13,6 +13,16 @@ FROM
 ORDER BY
     created_at;
 
+-- name: GetChirpsWithQueries :many
+SELECT
+    *
+FROM
+    chirps
+WHERE
+    user_id = $1
+ORDER BY
+    created_at;
+
 -- name: GetChirp :one
 SELECT
     *
@@ -22,7 +32,7 @@ WHERE
     id = $1;
 
 -- name: DeleteChirp :exec
-DELETE FROM 
-    chirps 
-WHERE 
+DELETE FROM
+    chirps
+WHERE
     id = $1;

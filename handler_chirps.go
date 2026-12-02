@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -71,11 +72,28 @@ func (cfg *apiConfig) handlerCreateChirp(w http.ResponseWriter, req *http.Reques
 }
 
 func (cfg *apiConfig) handlerFetchChirps(w http.ResponseWriter, req *http.Request) {
-	chirps, err := cfg.db.GetChirps(req.Context())
+	filter := req.URL.Query().Get("author_id")
+	sortQuery := req.URL.Query().Get("sort")
+
+	userId, err := uuid.Parse(filter)
+
+	if err != nil && len(filter) > 0 {
+		content := fmt.Sprintf("Error parsing the user id: %s", err)
+		respondWithError(w, http.StatusBadRequest, content)
+		return
+	}
+
+	var chirps []database.Chirp
+
+	if userId != uuid.Nil {
+		chirps, err = cfg.db.GetChirpsWithQueries(req.Context(), userId)
+	} else {
+		chirps, err = cfg.db.GetChirps(req.Context())
+	}
 
 	if err != nil {
 		content := fmt.Sprintf("Error fetching chirps: %s", err)
-		respondWithError(w, http.StatusInternalServerError, content)
+		respondWithError(w, http.StatusBadRequest, content)
 		return
 	}
 
@@ -91,6 +109,13 @@ func (cfg *apiConfig) handlerFetchChirps(w http.ResponseWriter, req *http.Reques
 		}
 		result = append(result, chirpJson)
 	}
+
+	sort.Slice(result, func(i, j int) bool {
+		if sortQuery == "desc" {
+			return result[i].CreatedAt.After(result[j].CreatedAt)
+		}
+		return result[i].CreatedAt.Before(result[j].CreatedAt)
+	})
 
 	respondWithJSON(w, http.StatusOK, result)
 }
