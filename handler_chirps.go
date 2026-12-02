@@ -122,3 +122,44 @@ func (cfg *apiConfig) handlerFetchChirp(w http.ResponseWriter, req *http.Request
 
 	respondWithJSON(w, http.StatusOK, result)
 }
+
+func (cfg *apiConfig) handlerDeleteChirp(w http.ResponseWriter, req *http.Request) {
+	accessToken, err := auth.GetBearerToken((req.Header))
+
+	if err != nil {
+		content := fmt.Sprintf("Error getting the bearer token: %s", err)
+		respondWithError(w, http.StatusUnauthorized, content)
+		return
+	}
+
+	userId, err := auth.ValidateJWT(accessToken, cfg.secret)
+
+	if err != nil {
+		content := fmt.Sprintf("Error validating the jwt token: %s", err)
+		respondWithError(w, http.StatusUnauthorized, content)
+		return
+	}
+
+	chirpId, err := uuid.Parse(req.PathValue("chirpID"))
+
+	chirp, err := cfg.db.GetChirp(req.Context(), chirpId)
+
+	if err != nil {
+		content := fmt.Sprintf("could get chirp: %s\n", err)
+		respondWithError(w, http.StatusNotFound, content)
+		return
+	}
+	if chirp.UserID != userId {
+		content := fmt.Sprintf("you can't delete this chirp: %s\n", err)
+		respondWithError(w, http.StatusForbidden, content)
+		return
+	}
+
+	if err := cfg.db.DeleteChirp(req.Context(), chirpId); err != nil {
+		content := fmt.Sprintf("error delete chirp: %s\n", err)
+		respondWithError(w, http.StatusNotFound, content)
+		return
+	}
+
+	w.WriteHeader(204)
+}
